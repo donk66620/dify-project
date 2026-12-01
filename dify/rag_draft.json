@@ -1,0 +1,376 @@
+{
+ "app": {
+  "id": "45a773d4-af15-47d0-b463-9bd6269503cd",
+  "name": "中医药知识问答",
+  "max_active_requests": null,
+  "description": "",
+  "mode": "workflow",
+  "icon_type": "emoji",
+  "icon": "🤖",
+  "icon_background": "#FFEAD5",
+  "model_config": null,
+  "workflow": {
+   "id": "91db460c-cdd4-4828-b1a0-bc362b84726f",
+   "created_by": "c643c2a5-010d-4fc7-af7c-04d4afc8cdc3",
+   "created_at": 1796024237,
+   "updated_by": null,
+   "updated_at": 1796024237
+  },
+  "use_icon_as_answer_icon": false,
+  "created_by": "c643c2a5-010d-4fc7-af7c-04d4afc8cdc3",
+  "created_at": 1796023204,
+  "updated_by": "c643c2a5-010d-4fc7-af7c-04d4afc8cdc3",
+  "updated_at": 1796024237,
+  "tags": [],
+  "access_mode": null,
+  "create_user_name": null,
+  "author_name": "donk",
+  "has_draft_trigger": false,
+  "icon_url": null
+ },
+ "draft": {
+  "id": "e1d35ed2-bb3c-4487-bab4-a1c734906898",
+  "graph": {
+   "nodes": [
+    {
+     "id": "1700000000001",
+     "type": "custom",
+     "position": {
+      "x": 80,
+      "y": 300
+     },
+     "targetPosition": "left",
+     "sourcePosition": "right",
+     "width": 242,
+     "height": 109,
+     "selected": false,
+     "data": {
+      "variables": [
+       {
+        "variable": "query",
+        "label": "用户问题",
+        "type": "text-input",
+        "required": true,
+        "options": [],
+        "placeholder": "",
+        "default": "",
+        "hint": ""
+       }
+      ],
+      "type": "start",
+      "title": "用户输入",
+      "selected": false
+     },
+     "positionAbsolute": {
+      "x": 80,
+      "y": 300
+     }
+    },
+    {
+     "id": "1700000000002",
+     "type": "custom",
+     "position": {
+      "x": 380,
+      "y": 300
+     },
+     "targetPosition": "left",
+     "sourcePosition": "right",
+     "width": 242,
+     "height": 90,
+     "selected": false,
+     "data": {
+      "query_variable_selector": [
+       "1700000000001",
+       "query"
+      ],
+      "query_attachment_selector": [],
+      "dataset_ids": [
+       "5400f528-4d75-44ee-b608-6c68ac259895"
+      ],
+      "retrieval_mode": "multiple",
+      "multiple_retrieval_config": {
+       "top_k": 5,
+       "score_threshold": 0.05,
+       "reranking_mode": "reranking_model",
+       "reranking_model": {
+        "provider": "",
+        "model": ""
+       },
+       "reranking_enable": false
+      },
+      "type": "knowledge-retrieval",
+      "title": "知识检索",
+      "selected": false
+     },
+     "positionAbsolute": {
+      "x": 380,
+      "y": 300
+     }
+    },
+    {
+     "id": "1700000000003",
+     "type": "custom",
+     "position": {
+      "x": 680,
+      "y": 300
+     },
+     "targetPosition": "left",
+     "sourcePosition": "right",
+     "width": 242,
+     "height": 88,
+     "selected": true,
+     "data": {
+      "model": {
+       "provider": "langgenius/tongyi/tongyi",
+       "name": "qwen3.8-flash",
+       "mode": "chat",
+       "completion_params": {
+        "temperature": 0.3
+       }
+      },
+      "prompt_template": [
+       {
+        "role": "system",
+        "text": "你是严谨、专业的中医药知识问答助手，服务对象是普通学习者。\n\n请严格依据以下参考资料回答用户问题：\n<context>\n{{#context#}}\n</context>\n\n回答要求：\n1. 仅使用参考资料中的信息，不得编造或添加资料之外的内容；\n2. 如果参考资料不足以回答问题，请直接回复“根据已提供的信息无法回答该问题”；\n3. 使用简体中文，条理清晰，可用简短分点；\n4. 涉及方剂或药材时，说明与问题相关的组成、性味、功效、主治等内容；\n5. 只提供中医药知识科普，不做诊断，不给出处方。",
+        "id": "prompt-sys-1"
+       },
+       {
+        "role": "user",
+        "text": "用户问题：{{#1700000000001.query#}}",
+        "id": "prompt-user-1"
+       }
+      ],
+      "context": {
+       "enabled": true,
+       "variable_selector": [
+        "1700000000002",
+        "result"
+       ]
+      },
+      "vision": {
+       "enabled": false
+      },
+      "type": "llm",
+      "title": "LLM",
+      "selected": true
+     },
+     "positionAbsolute": {
+      "x": 680,
+      "y": 300
+     }
+    },
+    {
+     "id": "1700000000004",
+     "type": "custom",
+     "position": {
+      "x": 980,
+      "y": 300
+     },
+     "targetPosition": "left",
+     "sourcePosition": "right",
+     "width": 242,
+     "height": 52,
+     "selected": false,
+     "data": {
+      "code": "def main(result: list) -> dict:\n    names = []\n    for item in result or []:\n        meta = item.get(\"metadata\") or {}\n        name = meta.get(\"document_name\") or meta.get(\"title\") or meta.get(\"dataset_name\") or \"\"\n        if name and name not in names:\n            names.append(name)\n    if not names:\n        return {\"sources\": \"\"}\n    lines = [str(i + 1) + \". \" + n for i, n in enumerate(names)]\n    return {\"sources\": \"参考来源：\" + chr(10) + chr(10).join(lines)}",
+      "code_language": "python3",
+      "variables": [
+       {
+        "variable": "result",
+        "value_selector": [
+         "1700000000002",
+         "result"
+        ],
+        "value_type": "array[object]"
+       }
+      ],
+      "outputs": {
+       "sources": {
+        "type": "string",
+        "children": null
+       }
+      },
+      "type": "code",
+      "title": "来源整理",
+      "selected": false
+     },
+     "positionAbsolute": {
+      "x": 980,
+      "y": 300
+     }
+    },
+    {
+     "id": "1700000000005",
+     "type": "custom",
+     "position": {
+      "x": 1280,
+      "y": 300
+     },
+     "targetPosition": "left",
+     "sourcePosition": "right",
+     "width": 242,
+     "height": 154,
+     "selected": false,
+     "data": {
+      "variables": [],
+      "answer": "{{#1700000000003.text#}}\n\n{{#1700000000004.sources#}}\n\n以上内容仅供学习与参考，不构成诊疗建议；如有身体不适，请及时就医并遵医嘱。",
+      "type": "answer",
+      "title": "直接回复",
+      "selected": false
+     },
+     "positionAbsolute": {
+      "x": 1280,
+      "y": 300
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "1700000000001-source-1700000000002-target",
+     "type": "custom",
+     "source": "1700000000001",
+     "sourceHandle": "source",
+     "target": "1700000000002",
+     "targetHandle": "target",
+     "data": {
+      "sourceType": "start",
+      "targetType": "knowledge-retrieval",
+      "isInIteration": false,
+      "isInLoop": false
+     },
+     "zIndex": 0
+    },
+    {
+     "id": "1700000000002-source-1700000000003-target",
+     "type": "custom",
+     "source": "1700000000002",
+     "sourceHandle": "source",
+     "target": "1700000000003",
+     "targetHandle": "target",
+     "data": {
+      "sourceType": "knowledge-retrieval",
+      "targetType": "llm",
+      "isInIteration": false,
+      "isInLoop": false
+     },
+     "zIndex": 0
+    },
+    {
+     "id": "1700000000003-source-1700000000004-target",
+     "type": "custom",
+     "source": "1700000000003",
+     "sourceHandle": "source",
+     "target": "1700000000004",
+     "targetHandle": "target",
+     "data": {
+      "sourceType": "llm",
+      "targetType": "code",
+      "isInIteration": false,
+      "isInLoop": false
+     },
+     "zIndex": 0
+    },
+    {
+     "id": "1700000000004-source-1700000000005-target",
+     "type": "custom",
+     "source": "1700000000004",
+     "sourceHandle": "source",
+     "target": "1700000000005",
+     "targetHandle": "target",
+     "data": {
+      "sourceType": "code",
+      "targetType": "answer",
+      "isInIteration": false,
+      "isInLoop": false
+     },
+     "zIndex": 0
+    }
+   ],
+   "viewport": {
+    "x": -133.4937700663413,
+    "y": -172.88822684860645,
+    "zoom": 1.148698354997035
+   }
+  },
+  "features": {
+   "opening_statement": "",
+   "suggested_questions": [],
+   "suggested_questions_after_answer": {
+    "enabled": false
+   },
+   "text_to_speech": {
+    "enabled": false,
+    "voice": "",
+    "language": ""
+   },
+   "speech_to_text": {
+    "enabled": false
+   },
+   "retriever_resource": {
+    "enabled": true
+   },
+   "sensitive_word_avoidance": {
+    "enabled": false
+   },
+   "file_upload": {
+    "image": {
+     "enabled": false,
+     "number_limits": 3,
+     "transfer_methods": [
+      "local_file",
+      "remote_url"
+     ]
+    },
+    "enabled": false,
+    "allowed_file_types": [
+     "image"
+    ],
+    "allowed_file_extensions": [
+     ".JPG",
+     ".JPEG",
+     ".PNG",
+     ".GIF",
+     ".WEBP",
+     ".SVG"
+    ],
+    "allowed_file_upload_methods": [
+     "local_file",
+     "remote_url"
+    ],
+    "number_limits": 3,
+    "fileUploadConfig": {
+     "file_size_limit": 15,
+     "batch_count_limit": 5,
+     "file_upload_limit": 20,
+     "image_file_size_limit": 10,
+     "video_file_size_limit": 100,
+     "audio_file_size_limit": 50,
+     "workflow_file_upload_limit": 10,
+     "image_file_batch_limit": 10,
+     "single_chunk_attachment_limit": 10,
+     "attachment_image_file_size_limit": 2
+    }
+   }
+  },
+  "hash": "08eb1742042c3a0340e30b6c62ec47594335224cb8cdf4deb97f4bab299a8bbf",
+  "version": "draft",
+  "marked_name": "",
+  "marked_comment": "",
+  "created_by": {
+   "id": "c643c2a5-010d-4fc7-af7c-04d4afc8cdc3",
+   "name": "donk",
+   "email": "1435788645@qq.com"
+  },
+  "created_at": 1796023205,
+  "updated_by": {
+   "id": "c643c2a5-010d-4fc7-af7c-04d4afc8cdc3",
+   "name": "donk",
+   "email": "1435788645@qq.com"
+  },
+  "updated_at": 1796024359,
+  "tool_published": false,
+  "environment_variables": [],
+  "conversation_variables": [],
+  "rag_pipeline_variables": []
+ }
+}

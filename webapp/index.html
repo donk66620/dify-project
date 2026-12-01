@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>岐黄智答 · 中医药智能问答</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js" onerror="window.__noEcharts=1"></script>
+<style>
+  :root{
+    --paper:#F8F4EA; --paper-2:#F2EBDC; --card:#FFFDF8; --ink:#241F19; --sub:#7C7365;
+    --green:#2E6B4F; --green-2:#3F8A66; --green-soft:#E7F0E9; --seal:#B23A2E; --gold:#C9A227;
+    --line:#E7DECC; --shadow:0 18px 40px -22px rgba(58,46,28,.45);
+    --radius:18px;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0; color:var(--ink); font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 12% -10%, #FBF6EA 0%, rgba(251,246,234,0) 60%),
+      radial-gradient(900px 500px at 100% 0%, #EDF4EE 0%, rgba(237,244,238,0) 55%),
+      var(--paper);
+    -webkit-font-smoothing:antialiased;
+  }
+  .serif{font-family:"Songti SC","STSong","Noto Serif SC",serif;}
+  .app{display:flex; height:100vh; overflow:hidden;}
+
+  /* ---------- 侧栏 ---------- */
+  aside{
+    width:300px; flex:0 0 300px; padding:26px 22px; display:flex; flex-direction:column; gap:18px;
+    border-right:1px solid var(--line); background:linear-gradient(180deg,#FCF8EE 0%, #F6F0E2 100%);
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .seal{
+    width:46px;height:46px;border-radius:11px;background:linear-gradient(160deg,#C0463A,#982F26);
+    color:#FFF6E8; display:flex;align-items:center;justify-content:center; font-size:17px; letter-spacing:1px;
+    box-shadow:0 8px 18px -8px rgba(178,58,46,.8); font-family:"Songti SC",serif; line-height:1.05; text-align:center;
+  }
+  .brand h1{font-size:19px;margin:0;letter-spacing:.5px;}
+  .brand p{margin:3px 0 0;font-size:12px;color:var(--sub);letter-spacing:2px;}
+  .panel{
+    background:rgba(255,253,247,.78); border:1px solid var(--line); border-radius:16px; padding:16px 16px 14px;
+    backdrop-filter:blur(6px);
+  }
+  .panel h3{margin:0 0 10px; font-size:13px; color:var(--green); letter-spacing:2px; font-weight:600;}
+  .cap{display:flex;gap:9px;align-items:flex-start;padding:7px 0;font-size:12.5px;color:#4A443A;line-height:1.55;}
+  .cap i{
+    width:22px;height:22px;flex:0 0 22px;border-radius:7px;background:var(--green-soft);color:var(--green);
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-style:normal;
+  }
+  .note{font-size:11.5px;color:#8B8172;line-height:1.7;}
+  .aside-foot{margin-top:auto;font-size:11px;color:#9A9081;line-height:1.7;}
+
+  /* ---------- 主区 ---------- */
+  main{flex:1; display:flex; flex-direction:column; min-width:0; position:relative;}
+  header.top{
+    height:64px; flex:0 0 64px; display:flex; align-items:center; justify-content:space-between;
+    padding:0 26px; border-bottom:1px solid var(--line);
+    background:rgba(248,244,234,.82); backdrop-filter:blur(10px); z-index:5;
+  }
+  .top-title{display:flex;align-items:center;gap:10px;font-size:14.5px;color:#4B4438;}
+  .dot{width:7px;height:7px;border-radius:50%;background:#3F9E6B;box-shadow:0 0 0 4px rgba(63,158,107,.15);}
+  .ghost{
+    border:1px solid var(--line); background:#FFFDF8; color:#5A5346; font-size:12.5px; padding:8px 14px;
+    border-radius:999px; cursor:pointer; transition:.18s; display:inline-flex; align-items:center; gap:6px;
+  }
+  .ghost:hover{border-color:#CBDCCF;color:var(--green);background:#F7FBF7;}
+
+  .stream{flex:1; overflow-y:auto; padding:30px 26px 16px; scroll-behavior:smooth;}
+  .stream::-webkit-scrollbar{width:9px;}
+  .stream::-webkit-scrollbar-thumb{background:#E2D8C5;border-radius:9px;}
+  .wrap{max-width:860px;margin:0 auto;}
+
+  /* 欢迎区 */
+  .hero{padding:26px 4px 10px;}
+  .hero .kicker{font-size:11.5px;letter-spacing:3px;color:#A2967F;margin-bottom:12px;}
+  .hero h2{
+    font-size:30px;margin:0 0 10px;line-height:1.35;font-weight:600;letter-spacing:.5px;color:#2A251D;
+  }
+  .hero h2 em{font-style:normal;color:var(--green);}
+  .hero p{margin:0;color:var(--sub);font-size:13.5px;line-height:1.8;}
+  .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:24px;}
+  .chip{
+    text-align:left; border:1px solid var(--line); background:var(--card); border-radius:14px; padding:13px 15px;
+    cursor:pointer; transition:.2s; box-shadow:0 10px 24px -26px rgba(58,46,28,.4);
+    display:flex; gap:10px; align-items:flex-start;
+  }
+  .chip:hover{transform:translateY(-2px); border-color:#CFE0D2; box-shadow:0 16px 30px -22px rgba(46,107,79,.55);}
+  .chip b{display:block;font-size:13.5px;font-weight:600;margin-bottom:3px;color:#332E26;}
+  .chip span{font-size:11.5px;color:#968C7C;}
+  .chip .ic{font-size:16px;line-height:1.4;}
+
+  /* 消息 */
+  .msg{display:flex; gap:12px; margin:22px 0; animation:fade .3s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .msg.user{flex-direction:row-reverse;}
+  .avatar{
+    width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-family:"Songti SC",serif;
+  }
+  .msg.bot .avatar{background:linear-gradient(160deg,#3F8A66,#2B5F46);color:#F3FBF5;box-shadow:0 10px 20px -14px rgba(46,107,79,.9);}
+  .msg.user .avatar{background:#EDE3CE;color:#7A6437;}
+  .bubble{
+    max-width:78%; padding:14px 17px; border-radius:16px; font-size:14px; line-height:1.85; letter-spacing:.2px;
+    overflow-wrap:anywhere;
+  }
+  .msg.bot .bubble{
+    background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow); border-top-left-radius:6px;
+  }
+  .msg.user .bubble{
+    background:linear-gradient(150deg,#357A5A,#2A5F47); color:#F4FAF5; border-top-right-radius:6px;
+    box-shadow:0 16px 28px -20px rgba(42,95,71,.9);
+  }
+  .msg.user .bubble a{color:#DCEFE2;}
+  .bubble h1,.bubble h2,.bubble h3,.bubble h4{margin:14px 0 8px;font-size:15px;line-height:1.5;color:#2C6B4F;}
+  .bubble h1:first-child,.bubble h2:first-child,.bubble h3:first-child{margin-top:0;}
+  .bubble p{margin:0 0 10px;}
+  .bubble p:last-child{margin-bottom:0;}
+  .bubble strong{color:#1F4E39;}
+  .bubble ul,.bubble ol{margin:6px 0 10px;padding-left:20px;}
+  .bubble li{margin:3px 0;}
+  .bubble hr{border:none;border-top:1px dashed var(--line);margin:14px 0;}
+  .bubble blockquote{margin:8px 0;padding:6px 12px;border-left:3px solid #CFE0D2;color:#6B6456;background:#F6F9F4;border-radius:0 8px 8px 0;}
+  .bubble code{background:#F1EDE2;padding:1px 5px;border-radius:5px;font-size:12.5px;color:#8A4B2A;font-family:ui-monospace,Consolas,monospace;}
+  .bubble pre.code{background:#2A2A26;color:#E9E4D6;padding:13px 15px;border-radius:11px;overflow:auto;font-size:12.5px;line-height:1.7;}
+  .bubble pre.code code{background:none;color:inherit;padding:0;}
+  .bubble table{border-collapse:collapse;width:100%;margin:10px 0;font-size:12.8px;}
+  .bubble th,.bubble td{border:1px solid var(--line);padding:7px 10px;text-align:left;}
+  .bubble th{background:#F4F8F3;color:#2C5B45;font-weight:600;}
+  .bubble tr:nth-child(even) td{background:#FCFAF4;}
+  .chart-slot{width:100%;height:320px;margin:10px 0 4px;border:1px solid var(--line);border-radius:12px;background:#fff;}
+  .cursor{display:inline-block;width:7px;height:15px;background:var(--green-2);vertical-align:-2px;margin-left:2px;animation:blink .9s steps(1) infinite;border-radius:1px;}
+  @keyframes blink{50%{opacity:0}}
+  .typing{display:flex;gap:5px;padding:4px 2px;}
+  .typing i{width:6px;height:6px;border-radius:50%;background:#B9C9BB;animation:up 1s infinite;}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes up{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+
+  /* 输入区 */
+  .composer{padding:10px 26px 18px; background:linear-gradient(180deg,rgba(248,244,234,0) 0%, var(--paper) 45%);}
+  .composer .inner{max-width:860px;margin:0 auto;}
+  .box{
+    display:flex; align-items:flex-end; gap:10px; background:#FFFDF8; border:1px solid var(--line);
+    border-radius:18px; padding:10px 10px 10px 16px; box-shadow:0 22px 46px -28px rgba(58,46,28,.5);
+    transition:.2s;
+  }
+  .box:focus-within{border-color:#BFD5C4; box-shadow:0 24px 50px -26px rgba(46,107,79,.45);}
+  textarea{
+    flex:1; border:none; outline:none; resize:none; background:transparent; font-size:14px; line-height:1.7;
+    color:var(--ink); max-height:150px; padding:6px 0; font-family:inherit;
+  }
+  textarea::placeholder{color:#A99F8E;}
+  .send{
+    width:40px;height:40px;flex:0 0 40px;border:none;border-radius:13px;cursor:pointer;
+    background:linear-gradient(160deg,#3F8A66,#2B5F46); color:#fff; display:flex;align-items:center;justify-content:center;
+    box-shadow:0 12px 22px -14px rgba(43,95,70,.9); transition:.18s;
+  }
+  .send:hover{transform:translateY(-1px);}
+  .send:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+  .hint{display:flex;justify-content:space-between;gap:10px;margin-top:9px;font-size:11px;color:#9C9282;}
+  .hint kbd{background:#EFE8D8;border-radius:4px;padding:1px 5px;font-size:10.5px;color:#7B725F;font-family:inherit;}
+  .toast{
+    position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(10px);opacity:0;pointer-events:none;
+    background:#8E2F26;color:#FFF3EA;padding:10px 16px;border-radius:10px;font-size:12.5px;transition:.25s;z-index:50;
+    max-width:80vw;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  @media (max-width:1024px){
+    aside{display:none;}
+    .hero h2{font-size:25px;}
+    .chips{grid-template-columns:1fr;}
+    .stream{padding:22px 16px 12px;}
+    .composer{padding:8px 14px 14px;}
+    header.top{padding:0 16px;}
+    .bubble{max-width:86%;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <div class="seal serif">岐<br>黄</div>
+      <div>
+        <h1 class="serif">岐黄智答</h1>
+        <p>中医药智能问答</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>能 力 一 览</h3>
+      <div class="cap"><i>问</i><div><b>古籍知识问答</b><br>方剂、药材、证候、典籍条文，答案附参考来源</div></div>
+      <div class="cap"><i>析</i><div><b>数据统计分析</b><br>方剂排行、查询趋势，自动生成图表</div></div>
+      <div class="cap"><i>辨</i><div><b>辨证辅助</b><br>根据症状追问要点，给出证候与对应方剂</div></div>
+      <div class="cap"><i>慎</i><div><b>用药安全校验</b><br>十八反、十九畏、妊娠禁忌风险提示</div></div>
+    </div>
+
+    <div class="panel">
+      <h3>使 用 提 示</h3>
+      <div class="note">
+        · 描述症状尽量包含寒热、汗出、舌象、脉象<br>
+        · 药材配伍可直接说“A 和 B 能一起用吗”<br>
+        · 统计类问题请指向方剂、证候、查询日志等数据
+      </div>
+    </div>
+
+    <div class="aside-foot">
+      知识库：中医药古籍知识库（新）<br>
+      模型：qwen3.8-flash ｜ 内容仅供学习参考
+    </div>
+  </aside>
+
+  <main>
+    <header class="top">
+      <div class="top-title"><span class="dot"></span>中医药智能问答 · 知识库在线</div>
+      <button class="ghost" id="newChat">＋ 新对话</button>
+    </header>
+
+    <div class="stream" id="stream">
+      <div class="wrap" id="wrap">
+        <section class="hero" id="hero">
+          <div class="kicker serif">— 岐黄之道 · 辨证施治 —</div>
+          <h2 class="serif">问古籍，查数据，<em>辨证候</em>，慎配伍。</h2>
+          <p>整合中医药古籍知识库、方剂数据库与用药禁忌规则，为你提供可溯源的问答与分析。</p>
+          <div class="chips" id="chips"></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="composer">
+      <div class="inner">
+        <div class="box">
+          <textarea id="input" rows="1" placeholder="例如：麻黄汤的主治是什么？"></textarea>
+          <button class="send" id="send" title="发送">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/>
+            </svg>
+          </button>
+        </div>
+        <div class="hint">
+          <span><kbd>Enter</kbd> 发送 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 换行</span>
+          <span>以上内容仅供学习与参考，不构成诊疗建议</span>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // 统一走后端代理：API Key 只保存在服务器端，前端不暴露
+  var API_ENDPOINT = "/api/chat";
+
+  var streamEl = document.getElementById("stream");
+  var wrapEl   = document.getElementById("wrap");
+  var heroEl   = document.getElementById("hero");
+  var inputEl  = document.getElementById("input");
+  var sendEl   = document.getElementById("send");
+  var toastEl  = document.getElementById("toast");
+
+  var conversationId = "";
+  var busy = false;
+  var msgSeq = 0;
+
+  var CHIPS = [
+    ["问","麻黄汤的主治是什么？","古籍知识问答"],
+    ["慎","甘草和甘遂能一起用吗？","用药安全校验"],
+    ["析","各证候对应方剂数量排行","数据统计 + 图表"],
+    ["析","近7天方剂查询趋势","折线趋势图"],
+    ["辨","我怕冷、无汗、脉浮紧，怎么办？","辨证辅助"],
+    ["量","3岁儿童用麻黄多少合适？","特殊人群剂量"],
+    ["问","《伤寒论》第35条原文是什么？","典籍条文溯源"]
+  ];
+
+  CHIPS.forEach(function(c){
+    var b = document.createElement("button");
+    b.className = "chip";
+    b.innerHTML = '<span class="ic">' + c[0] + '</span><span><b>' + c[1] + '</b><span>' + c[2] + '</span></span>';
+    b.addEventListener("click", function(){ ask(c[1]); });
+    document.getElementById("chips").appendChild(b);
+  });
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ toastEl.classList.remove("show"); }, 3200);
+  }
+
+  function scrollBottom(force){
+    var near = streamEl.scrollHeight - streamEl.scrollTop - streamEl.clientHeight < 160;
+    if(force || near) streamEl.scrollTop = streamEl.scrollHeight;
+  }
+
+  function escapeHtml(s){
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  /* ---------- 轻量 Markdown ---------- */
+  function renderMarkdown(src, msg){
+    var blocks = [];
+    var t = escapeHtml(src || "");
+
+    t = t.replace(/```([a-zA-Z]*)\n([\s\S]*?)```/g, function(_, lang, code){
+      blocks.push({lang: lang.toLowerCase(), code: code});
+      return "\u0001B" + (blocks.length - 1) + "\u0001";
+    });
+    // 流式过程中未闭合的代码块
+    t = t.replace(/```([a-zA-Z]*)\n([\s\S]*)$/, function(_, lang, code){
+      blocks.push({lang: lang.toLowerCase(), code: code});
+      return "\u0001B" + (blocks.length - 1) + "\u0001";
+    });
+
+    var lines = t.split("\n");
+    var out = [], list = null, table = null;
+
+    function closeList(){ if(list){ out.push("</" + list + ">"); list = null; } }
+    function closeTable(){
+      if(table){
+        var head = "<tr>" + table.head.map(function(h){ return "<th>" + h + "</th>"; }).join("") + "</tr>";
+        var body = table.rows.map(function(r){
+          return "<tr>" + r.map(function(c){ return "<td>" + c + "</td>"; }).join("") + "</tr>";
+        }).join("");
+        out.push("<table><thead>" + head + "</thead><tbody>" + body + "</tbody></table>");
+        table = null;
+      }
+    }
+    function inline(s){
+      return s
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>');
+    }
+
+    lines.forEach(function(raw){
+      var line = raw.replace(/\s+$/,"");
+      var m;
+
+      if((m = line.match(/^\u0001B(\d+)\u0001\s*$/))){
+        closeList(); closeTable();
+        out.push('<div class="blk" data-b="' + m[1] + '"></div>');
+        return;
+      }
+      if(/^\s*$/.test(line)){ closeList(); closeTable(); return; }
+
+      if(/^\|.*\|\s*$/.test(line)){
+        var cells = line.replace(/^\||\|$/g,"").split("|").map(function(c){ return c.trim(); });
+        if(/^[\s:|-]+$/.test(cells.join("")) && cells.every(function(c){ return /^:?-{2,}:?$/.test(c) || c === ""; })){
+          return;
+        }
+        if(!table) table = {head: cells, rows: []};
+        else table.rows.push(cells);
+        return;
+      }
+      closeTable();
+
+      if((m = line.match(/^\s*[-*]\s+(.*)$/))){
+        closeTable();
+        if(list !== "ul"){ closeList(); out.push("<ul>"); list = "ul"; }
+        out.push("<li>" + inline(m[1]) + "</li>");
+        return;
+      }
+      if((m = line.match(/^\s*\d+[.)]\s+(.*)$/))){
+        closeTable();
+        if(list !== "ol"){ closeList(); out.push("<ol>"); list = "ol"; }
+        out.push("<li>" + inline(m[1]) + "</li>");
+        return;
+      }
+      if(/^\s*(---|___|\*\*\*)\s*$/.test(line)){ closeList(); out.push("<hr>"); return; }
+      if((m = line.match(/^\s{0,3}#{1,4}\s+(.*)$/))){
+        closeList();
+        out.push("<h3>" + inline(m[1]) + "</h3>");
+        return;
+      }
+      if((m = line.match(/^\s*>\s?(.*)$/))){
+        closeList();
+        out.push("<blockquote>" + inline(m[1]) + "</blockquote>");
+        return;
+      }
+      closeList();
+      out.push("<p>" + inline(line) + "</p>");
+    });
+    closeList(); closeTable();
+
+    msg.blocks = blocks;
+    return out.join("");
+  }
+
+  function paintCharts(container, msg){
+    container.querySelectorAll(".blk").forEach(function(slot){
+      var i = parseInt(slot.getAttribute("data-b"), 10);
+      var blk = (msg.blocks || [])[i];
+      if(!blk) return;
+      if(blk.lang === "echarts"){
+        var data;
+        try { data = JSON.parse(blk.code); } catch(e){
+          slot.outerHTML = '<pre class="code"><code>' + escapeHtml(blk.code) + '</code></pre>';
+          return;
+        }
+        var box = document.createElement("div");
+        box.className = "chart-slot";
+        slot.replaceWith(box);
+        if(window.echarts){
+          try {
+            var chart = echarts.init(box, null, {renderer: "canvas"});
+            chart.setOption(Object.assign({color:["#3F8A66","#7FA98F","#C9A227","#B23A2E","#8C7B5E","#5D8AA8"]}, data));
+            msg.charts.push(chart);
+          } catch(err){
+            box.outerHTML = '<pre class="code"><code>' + escapeHtml(blk.code) + '</code></pre>';
+          }
+        } else {
+          box.outerHTML = '<pre class="code"><code>' + escapeHtml(blk.code) + '</code></pre>';
+        }
+      } else {
+        slot.outerHTML = '<pre class="code"><code>' + escapeHtml(blk.code) + '</code></pre>';
+      }
+    });
+  }
+
+  window.addEventListener("resize", function(){
+    document.querySelectorAll(".chart-slot").forEach(function(el){
+      if(window.echarts && echarts.getInstanceByDom(el)) echarts.getInstanceByDom(el).resize();
+    });
+  });
+
+  /* ---------- 消息渲染 ---------- */
+  function addMessage(role, text){
+    var msg = { id: ++msgSeq, role: role, text: text || "", blocks: [], charts: [] };
+
+    var row = document.createElement("div");
+    row.className = "msg " + (role === "user" ? "user" : "bot");
+    row.innerHTML =
+      '<div class="avatar">' + (role === "user" ? "我" : "岐") + '</div>' +
+      '<div class="bubble"></div>';
+
+    var bubble = row.querySelector(".bubble");
+    bubble.innerHTML = role === "user"
+      ? '<p>' + escapeHtml(msg.text).replace(/\n/g, "<br>") + '</p>'
+      : '<div class="typing"><i></i><i></i><i></i></div>';
+
+    wrapEl.appendChild(row);
+    msg.el = bubble;
+    msg.row = row;
+    scrollBottom(true);
+    return msg;
+  }
+
+  function updateMessage(msg, streaming){
+    if(!msg.text){
+      msg.el.innerHTML = '<div class="typing"><i></i><i></i><i></i></div>';
+      return;
+    }
+    msg.el.innerHTML = renderMarkdown(msg.text, msg) + (streaming ? '<span class="cursor"></span>' : "");
+    if(!streaming) paintCharts(msg.el, msg);
+    scrollBottom(false);
+  }
+
+  /* ---------- 发送 ---------- */
+  function ask(text){
+    text = (text || "").trim();
+    if(!text || busy) return;
+    busy = true;
+    sendEl.disabled = true;
+    if(heroEl) heroEl.style.display = "none";
+
+    addMessage("user", text);
+    var bot = addMessage("bot", "");
+    inputEl.value = "";
+    autoGrow();
+
+    fetch(API_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        inputs: {},
+        query: text,
+        response_mode: "streaming",
+        conversation_id: conversationId,
+        user: "web-" + (localStorage.getItem("tcm_uid") || makeUid())
+      })
+    }).then(function(resp){
+      if(!resp.ok){
+        return resp.text().then(function(t){ throw new Error("HTTP " + resp.status + " " + t.slice(0, 120)); });
+      }
+      var reader = resp.body.getReader();
+      var decoder = new TextDecoder("utf-8");
+      var buf = "";
+
+      function pump(){
+        return reader.read().then(function(r){
+          if(r.done){
+            updateMessage(bot, false);
+            finish();
+            return;
+          }
+          buf += decoder.decode(r.value, {stream: true});
+          var parts = buf.split("\n\n");
+          buf = parts.pop();
+          parts.forEach(handleBlock);
+          return pump();
+        });
+      }
+
+      function handleBlock(block){
+        block.split("\n").forEach(function(line){
+          if(line.indexOf("data: ") !== 0) return;
+          var payload = line.slice(6).trim();
+          if(!payload || payload === "[DONE]") return;
+          var j;
+          try { j = JSON.parse(payload); } catch(e){ return; }
+
+          if(j.event === "message" || j.event === "agent_message"){
+            if(typeof j.answer === "string"){
+              bot.text += j.answer;
+              updateMessage(bot, true);
+            }
+          } else if(j.event === "message_end"){
+            if(j.conversation_id) conversationId = j.conversation_id;
+            if(j.answer && !bot.text) bot.text = j.answer;
+          } else if(j.event === "error"){
+            throw new Error(j.message || "服务异常");
+          }
+        });
+      }
+
+      pump().catch(function(err){
+        bot.text = bot.text || ("出错了：" + err.message);
+        updateMessage(bot, false);
+        toast(err.message);
+        finish();
+      });
+    }).catch(function(err){
+      bot.text = "连接失败：" + err.message;
+      updateMessage(bot, false);
+      toast("无法连接服务，请检查网络或接口地址");
+      finish();
+    });
+
+    function finish(){
+      busy = false;
+      sendEl.disabled = false;
+      if(!bot.text) bot.text = "（未收到回复，请重试）";
+      updateMessage(bot, false);
+      scrollBottom(true);
+    }
+  }
+
+  function makeUid(){
+    var id = "u" + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem("tcm_uid", id);
+    return id;
+  }
+
+  function autoGrow(){
+    inputEl.style.height = "auto";
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 150) + "px";
+  }
+
+  inputEl.addEventListener("input", autoGrow);
+  inputEl.addEventListener("keydown", function(e){
+    if(e.key === "Enter" && !e.shiftKey){
+      e.preventDefault();
+      ask(inputEl.value);
+    }
+  });
+  sendEl.addEventListener("click", function(){ ask(inputEl.value); });
+
+  document.getElementById("newChat").addEventListener("click", function(){
+    conversationId = "";
+    wrapEl.innerHTML = "";
+    wrapEl.appendChild(heroEl);
+    heroEl.style.display = "";
+    inputEl.value = "";
+    autoGrow();
+    inputEl.focus();
+  });
+
+  autoGrow();
+  inputEl.focus();
+})();
+</script>
+</body>
+</html>
